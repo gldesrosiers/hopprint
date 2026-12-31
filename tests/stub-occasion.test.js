@@ -438,7 +438,7 @@ function checkinApp() {
     newId: () => 'new-id', save() {}, queueSync() {}, upsertBeerDB() {}, upsertBreweryDB() {}, buildLiveLists() {},
     showToast() {}, updateHeaderMeta() {}, openRatingModal() {}, setDefaultDate() {}, setPrompt() {},
   });
-  vm.runInContext([...['HOME_VENUE', 'UNTAPPD_HOME', 'RECALL_FIELDS'].map(extractConst), ...['normalizeVenue', 'toggleRecallChips', 'submitCheckin', 'resetForm'].map(extractFunction)].join('\n'), ctx);
+  vm.runInContext([...['HOME_VENUE', 'UNTAPPD_HOME', 'RECALL_FIELDS'].map(extractConst), ...['normalizeVenue', 'toggleRecallChips', 'updateClearLink', 'submitCheckin', 'resetForm'].map(extractFunction)].join('\n'), ctx);
   return { ctx, queried };
 }
 
@@ -464,15 +464,21 @@ test('OC1: the form, CSS, and script carry no context-tag code', () => {
   }
 });
 
-test('OC1: the edit modal still shows legacy occasion_ctx values', () => {
-  const body = { innerHTML: '' };
+test('OC1: the edit modal still shows legacy occasion_ctx values, with the occasion pill selected', () => {
+  const els = {};
+  const el = id => els[id] || (els[id] = { innerHTML: '', classes: new Set(),
+    classList: { add: c => els[id].classes.add(c), toggle: (c, on) => (on ? els[id].classes.add(c) : els[id].classes.delete(c)) } });
   const ctx = vm.createContext({
     entries: [{ id: 'a', beer_name: 'Pils', occasion: 'bar-taproom', occasion_ctx: ['With friends', 'Weekend'] }],
-    editingId: null, editServe: '',
-    document: { getElementById: id => (id === 'editModalBody' ? body : { classList: { add() {} } }) },
+    editingId: null, editServe: '', editOccasion: '', editOrig: {},
+    SEED: {}, setupAC() {}, placeRanker() {}, onEditBeerSelect() {}, onEditBrewerySelect() {},
+    document: { getElementById: el },
   });
   vm.runInContext([constFrom('ICON_PATHS'), constFrom('OCCASIONS'), 'const SERVE_TYPES = [];',
-    ...['icon', 'idArg', 'esc', 'openEdit'].map(extractFunction)].join('\n'), ctx);
+    ...['icon', 'idArg', 'esc', 'buildOccasionGrid', 'updateClearLink', 'setupServePills', 'openEdit'].map(extractFunction)].join('\n'), ctx);
   ctx.openEdit('a');
-  assert.match(shown(body.innerHTML), /Bar \/ Taproom · With friends, Weekend/);
+  assert.match(shown(els.editModalBody.innerHTML), /Older tags: With friends, Weekend/);
+  assert.match(shown(els.editOccasionGrid.innerHTML), /Bar \/ Taproom/);
+  assert.ok(els['occ-editOccasionGrid-bar-taproom'].classes.has('sel'));
+  assert.ok(!els['clear-editOccasionGrid'].classes.has('hide'), 'Clear link shows while an occasion is selected');
 });

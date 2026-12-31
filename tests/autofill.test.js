@@ -28,10 +28,11 @@ function reopen(entries, { beerDb = {}, breweryDb = {}, seedBeers = [], seedBrew
     renderAllRecallChips() {},   // chip DOM is covered by tests/venue-recall.test.js
   });
   vm.runInContext([
-    ...['HOME_VENUE', 'HALF_LIFE_DAYS'].map(extractConst),
+    ...['HOME_VENUE', 'HALF_LIFE_DAYS', 'CHECKIN_FIELDS'].map(extractConst),
     ...['venueScores', 'purchaseScores'].map(n => script.match(new RegExp(`^let ${n} = [^\\n]*;`, 'm'))[0]),
     ...['acNormKey', 'acClean', 'mergeInPlace', 'upsertDetail', 'upsertBeerDB', 'upsertBreweryDB',
-      'computePlaceScores', 'buildLiveLists', 'onBeerSelect', 'onBrewerySelect'].map(extractFunction),
+      'computePlaceScores', 'buildLiveLists', 'fillField', 'breweryPlace',
+      'fillBeerDetails', 'fillBreweryDetails', 'onBeerSelect', 'onBrewerySelect'].map(extractFunction),
   ].join('\n'), ctx);
   ctx.buildLiveLists();
   const values = () => Object.fromEntries(FIELDS.map(id => [id, String(form[id].value)]));
