@@ -428,7 +428,7 @@ test('OC-T1: buildOccasionGrid markup is unchanged: icon span at 15px / 2.2, the
 
 // submitCheckin + resetForm against a filled-in form; side effects stubbed.
 function checkinApp() {
-  const form = { beerName: 'Pils', breweryName: 'Brewery', breweryCity: '', breweryState: '', beerStyle: '', abv: '',
+  const form = { ci_beer: 'Pils', ci_brewery: 'Brewery', ci_brewedIn: '', ci_region: '', beerStyle: '', abv: '',
     venueWhere: '', purchaseVenue: '', checkinDate: '2026-09-30T18:00', notes: '' };
   const els = Object.fromEntries(Object.entries(form).map(([k, v]) => [k, { value: v, focus() {} }]));
   const queried = [];

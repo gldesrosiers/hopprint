@@ -159,3 +159,29 @@ test('terms.html version matches TERMS_VERSION (O4)', () => {
   const terms = fs.readFileSync(path.join(__dirname, '..', 'terms.html'), 'utf8');
   assert.ok(terms.includes(`version ${api.TERMS_VERSION}`));
 });
+
+// ── Contact AutoFill (iOS Safari) ─────────────────────────────
+
+test('AutoFill: every text field belongs to a form, and contact tokens stay in the sign-in form', () => {
+  const gate = html.slice(html.indexOf('<form class="auth-card"'), html.indexOf('</form>', html.indexOf('<form class="auth-card"')));
+  const rest = html.replace(gate, '');
+  const forms = new Set([...html.matchAll(/<form\b[^>]*\bid="(\w+)"/g)].map(m => m[1]));
+  const fields = [...rest.matchAll(/<(?:input|textarea)\b[^>]*/g)].map(m => m[0])
+    .filter(f => !/type="(?:checkbox|range|file)"/.test(f));
+  assert.ok(fields.length > 20);
+  for (const f of fields) {
+    assert.ok(forms.has((f.match(/ form="(\w+)"/) || [])[1]), `no form: ${f}`);
+    assert.doesNotMatch(f, /autocomplete="(?!off")/);
+    // Safari reads these words in either attribute as a contact form.
+    for (const attr of ['id', 'name', 'placeholder']) {
+      const value = (f.match(new RegExp(` ${attr}="([^"]*)"`)) || [])[1] || '';
+      assert.doesNotMatch(value, /name|city|state|country|address|street|zip|postal|phone|e-?mail/i, f);
+    }
+  }
+  for (const b of gate.match(/<button\b[^>]*>/g)) assert.match(b, /type="button"/);
+});
+
+test('AutoFill: entering the app removes the sign-in fields; sign-out reloads to bring them back', () => {
+  assert.match(extractFunction('enterApp'), /getElementById\('authGate'\)\.remove\(\)/);
+  assert.match(extractFunction('signOutUser'), /location\.reload\(\)/);
+});
