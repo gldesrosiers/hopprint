@@ -1145,8 +1145,10 @@ body.first-sync .first-sync-hint { display: block; }
 <!-- ══════════════════════════════════════════════════════════ -->
 <!-- CHECK-IN SCREEN -->
 <!-- ══════════════════════════════════════════════════════════ -->
-<!-- Each feature's fields belong to their own (empty) form through form="…", so
-     Safari has no reason to treat the whole page as one contact form. -->
+<!-- iOS Safari offers contact AutoFill when a field's id or placeholder contains
+     words like name, city, state or country (tested on an iPhone, Safari 27.2),
+     and ignores autocomplete="off". Keep those words out of both. Each feature's
+     fields also belong to their own (empty) form through form="…". -->
 <div class="screen active" id="screen-checkin">
 <form id="checkinForm" onsubmit="return false"></form>
 <div class="screen-inner">
@@ -1154,18 +1156,18 @@ body.first-sync .first-sync-hint { display: block; }
   <div class="sec-label">The Beer</div>
 
   <div class="field ac-wrap">
-    <input id="beerName" form="checkinForm" type="text" placeholder="Beer name" autocomplete="off">
-    <div class="ac-drop" id="drop-beerName"></div>
+    <input id="ci_beer" form="checkinForm" type="text" placeholder="Beer" autocomplete="off">
+    <div class="ac-drop" id="drop-ci_beer"></div>
   </div>
 
   <div class="field ac-wrap">
-    <input id="breweryName" form="checkinForm" type="text" placeholder="Brewery" autocomplete="off">
-    <div class="ac-drop" id="drop-breweryName"></div>
+    <input id="ci_brewery" form="checkinForm" type="text" placeholder="Brewery" autocomplete="off">
+    <div class="ac-drop" id="drop-ci_brewery"></div>
   </div>
 
   <div class="field-row">
-    <div class="field"><input id="breweryCity" form="checkinForm" type="text" placeholder="City" autocomplete="off"></div>
-    <div class="field"><input id="breweryState" form="checkinForm" type="text" placeholder="State / Country" autocomplete="off"></div>
+    <div class="field"><input id="ci_brewedIn" form="checkinForm" type="text" placeholder="Brewed in" autocomplete="off"></div>
+    <div class="field"><input id="ci_region" form="checkinForm" type="text" placeholder="Region" autocomplete="off"></div>
   </div>
 
   <div class="field ac-wrap">
@@ -1267,12 +1269,12 @@ body.first-sync .first-sync-hint { display: block; }
   <div id="wishlistSection" style="margin-top:8px">
     <div class="sec-label has-icon"><span data-icon="wishlist" data-icon-size="14" data-icon-weight="2.2"></span>Wish List</div>
     <div class="field ac-wrap">
-      <input id="wishBeerName" form="wishForm" type="text" placeholder="Beer name" autocomplete="off">
-      <div class="ac-drop" id="drop-wishBeerName"></div>
+      <input id="wish_beer" form="wishForm" type="text" placeholder="Beer" autocomplete="off">
+      <div class="ac-drop" id="drop-wish_beer"></div>
     </div>
     <div class="field ac-wrap">
-      <input id="wishBreweryName" form="wishForm" type="text" placeholder="Brewery" autocomplete="off">
-      <div class="ac-drop" id="drop-wishBreweryName"></div>
+      <input id="wish_brewery" form="wishForm" type="text" placeholder="Brewery" autocomplete="off">
+      <div class="ac-drop" id="drop-wish_brewery"></div>
     </div>
     <div class="field ac-wrap">
       <input id="wishStyle" form="wishForm" type="text" placeholder="Style (optional)" autocomplete="off">
@@ -2869,7 +2871,7 @@ function renderOccasionCard(c) {
 // init(). buildLiveLists() merges values derived from `entries` into
 // the SAME SEED.* array objects IN PLACE, so every box already wired
 // to them updates the same session — no reload. The nine boxes share
-// these arrays (beerName+wishBeerName -> SEED.beers; the three style
+// these arrays (ci_beer+wish_beer -> SEED.beers; the three style
 // boxes -> SEED.styles; etc.), so one in-place update reaches them all.
 // ═══════════════════════════════════════════════════════════════
 function acNormKey(v) { return String(v).trim().replace(/\s+/g, ' ').toLowerCase(); }
@@ -2965,14 +2967,14 @@ function init() {
   // then wire the boxes — each box binds a shared SEED.* array kept current
   // thereafter by buildLiveLists() (also re-run after import and check-in).
   buildLiveLists();
-  setupAC('beerName', SEED.beers, onBeerSelect);
-  setupAC('breweryName', SEED.breweries, onBrewerySelect);
+  setupAC('ci_beer', SEED.beers, onBeerSelect);
+  setupAC('ci_brewery', SEED.breweries, onBrewerySelect);
   setupAC('beerStyle', SEED.styles);
   setupAC('venueWhere', SEED.venues, null, placeRanker(() => venueScores));
   setupAC('purchaseVenue', SEED.purchase, null, placeRanker(() => purchaseScores));
   RECALL_FIELDS.forEach(setupRecallChips);
-  setupAC('wishBeerName', SEED.beers);
-  setupAC('wishBreweryName', SEED.breweries);
+  setupAC('wish_beer', SEED.beers);
+  setupAC('wish_brewery', SEED.breweries);
   setupAC('wishStyle', SEED.styles);
   setupAC('dlStyle', SEED.styles, dlRecompute);
   document.getElementById('dlStyle').addEventListener('input', dlRecompute);
@@ -3205,8 +3207,8 @@ function closeAllDrops() {
 // EP-T4: autofill works against a field map so the check-in form and the
 // edit modal share it. replace=false is fill-blank-only (check-in, EP4);
 // replace=true overwrites, but only with values the record has (EP3).
-const CHECKIN_FIELDS = { brewery: 'breweryName', city: 'breweryCity', state: 'breweryState', style: 'beerStyle', abv: 'abv' };
-const EDIT_FIELDS    = { brewery: 'e_breweryName', city: 'e_city', state: 'e_state', style: 'e_style', abv: 'e_abv' };
+const CHECKIN_FIELDS = { brewery: 'ci_brewery', city: 'ci_brewedIn', state: 'ci_region', style: 'beerStyle', abv: 'abv' };
+const EDIT_FIELDS    = { brewery: 'e_brewery', city: 'e_brewedIn', state: 'e_region', style: 'e_style', abv: 'e_abv' };
 
 function fillField(id, value, replace) {
   const el = document.getElementById(id);
@@ -3255,14 +3257,14 @@ function setDefaultDate() {
 // SUBMIT CHECK-IN
 // ═══════════════════════════════════════════════════════════════
 function submitCheckin() {
-  const beerName = document.getElementById('beerName').value.trim();
-  if (!beerName) { document.getElementById('beerName').focus(); showToast('Beer name required', 'warning'); return; }
+  const beerName = document.getElementById('ci_beer').value.trim();
+  if (!beerName) { document.getElementById('ci_beer').focus(); showToast('Beer name required', 'warning'); return; }
   const entry = {
     id: newId(),
     beer_name: beerName,
-    brewery_name: document.getElementById('breweryName').value.trim(),
-    brewery_city: document.getElementById('breweryCity').value.trim(),
-    brewery_state: document.getElementById('breweryState').value.trim(),
+    brewery_name: document.getElementById('ci_brewery').value.trim(),
+    brewery_city: document.getElementById('ci_brewedIn').value.trim(),
+    brewery_state: document.getElementById('ci_region').value.trim(),
     beer_type: document.getElementById('beerStyle').value.trim(),
     beer_abv: document.getElementById('abv').value || '',
     venue_name: normalizeVenue(document.getElementById('venueWhere').value),
@@ -3296,7 +3298,7 @@ function submitCheckin() {
 }
 
 function resetForm() {
-  ['beerName','breweryName','breweryCity','breweryState','beerStyle','abv','venueWhere','purchaseVenue','notes'].forEach(id => {
+  ['ci_beer','ci_brewery','ci_brewedIn','ci_region','beerStyle','abv','venueWhere','purchaseVenue','notes'].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = '';
   });
@@ -3686,11 +3688,11 @@ function openEdit(id) {
   // the same autocomplete boxes can be wired below.
   document.getElementById('editModalBody').innerHTML = `
     <div class="sec-label">The Beer</div>
-    <div class="field ac-wrap"><input id="e_beerName" form="editForm" type="text" value="${esc(e.beer_name)}" placeholder="Beer name" autocomplete="off"><div class="ac-drop" id="drop-e_beerName"></div></div>
-    <div class="field ac-wrap"><input id="e_breweryName" form="editForm" type="text" value="${esc(e.brewery_name)}" placeholder="Brewery" autocomplete="off"><div class="ac-drop" id="drop-e_breweryName"></div></div>
+    <div class="field ac-wrap"><input id="e_beer" form="editForm" type="text" value="${esc(e.beer_name)}" placeholder="Beer" autocomplete="off"><div class="ac-drop" id="drop-e_beer"></div></div>
+    <div class="field ac-wrap"><input id="e_brewery" form="editForm" type="text" value="${esc(e.brewery_name)}" placeholder="Brewery" autocomplete="off"><div class="ac-drop" id="drop-e_brewery"></div></div>
     <div class="field-row">
-      <div class="field"><input id="e_city" form="editForm" type="text" value="${esc(e.brewery_city)}" placeholder="City" autocomplete="off"></div>
-      <div class="field"><input id="e_state" form="editForm" type="text" value="${esc(e.brewery_state)}" placeholder="State / Country" autocomplete="off"></div>
+      <div class="field"><input id="e_brewedIn" form="editForm" type="text" value="${esc(e.brewery_city)}" placeholder="Brewed in" autocomplete="off"></div>
+      <div class="field"><input id="e_region" form="editForm" type="text" value="${esc(e.brewery_state)}" placeholder="Region" autocomplete="off"></div>
     </div>
     <div class="field ac-wrap"><input id="e_style" form="editForm" type="text" value="${esc(e.beer_type)}" placeholder="Style" autocomplete="off"><div class="ac-drop" id="drop-e_style"></div></div>
     <div class="field"><input id="e_abv" form="editForm" type="number" step="0.1" min="0" max="30" value="${e.beer_abv ?? ''}" placeholder="ABV %"></div>
@@ -3723,8 +3725,8 @@ function openEdit(id) {
   setupServePills('editServePills', () => editServe, v => { editServe = v; });
   // EP1: wire the fresh inputs to the shared lists. The old inputs (and their
   // listeners) are discarded with the previous innerHTML.
-  setupAC('e_beerName', SEED.beers, onEditBeerSelect);
-  setupAC('e_breweryName', SEED.breweries, onEditBrewerySelect);
+  setupAC('e_beer', SEED.beers, onEditBeerSelect);
+  setupAC('e_brewery', SEED.breweries, onEditBrewerySelect);
   setupAC('e_style', SEED.styles);
   setupAC('e_venue', SEED.venues, null, placeRanker(() => venueScores));
   setupAC('e_purchase', SEED.purchase, null, placeRanker(() => purchaseScores));
@@ -3748,10 +3750,10 @@ function saveEdit() {
   const idx = entries.findIndex(x => x.id === editingId);
   if (idx < 0) return;
   const e = entries[idx];
-  e.beer_name = document.getElementById('e_beerName').value.trim();
-  e.brewery_name = document.getElementById('e_breweryName').value.trim();
-  e.brewery_city = document.getElementById('e_city').value.trim();
-  e.brewery_state = document.getElementById('e_state').value.trim();
+  e.beer_name = document.getElementById('e_beer').value.trim();
+  e.brewery_name = document.getElementById('e_brewery').value.trim();
+  e.brewery_city = document.getElementById('e_brewedIn').value.trim();
+  e.brewery_state = document.getElementById('e_region').value.trim();
   e.beer_type = document.getElementById('e_style').value.trim();
   e.beer_abv = document.getElementById('e_abv').value;
   e.venue_name = normalizeVenue(document.getElementById('e_venue').value);
@@ -6491,8 +6493,8 @@ function renderNextRec() {
 }
 
 function addWishlistItem() {
-  const nameEl = document.getElementById('wishBeerName');
-  const breweryEl = document.getElementById('wishBreweryName');
+  const nameEl = document.getElementById('wish_beer');
+  const breweryEl = document.getElementById('wish_brewery');
   const styleEl = document.getElementById('wishStyle');
   const name = nameEl.value.trim();
   const brewery = breweryEl.value.trim();

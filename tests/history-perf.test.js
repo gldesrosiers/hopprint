@@ -116,7 +116,7 @@ const historyState = () => [...script.matchAll(/^(?:const HISTORY_\w+|let histor
 const HISTORY_FNS = ['historyTime', 'stubBeerKey', 'buildStubMeta', 'stubDate', 'isRepeatMilestone', 'ordinalLabel', 'historySentinel', 'historyCard', 'renderHistory', 'appendHistoryBatch',
   'watchHistorySentinel', 'restoreScroll', 'enterHistory', 'save', 'switchTab',
   'refreshHistory', 'onHistorySearch', 'applyHistorySearch', 'closeModal', 'saveEdit', 'deleteEntry', 'saveRating', 'refreshAfterPull', 'newId', 'handleImport', 'normalizeVenue'];
-const EDIT_FIELDS = ['e_beerName', 'e_breweryName', 'e_city', 'e_state', 'e_style', 'e_abv', 'e_venue', 'e_purchase', 'e_date', 'e_notes'];
+const EDIT_FIELDS = ['e_beer', 'e_brewery', 'e_brewedIn', 'e_region', 'e_style', 'e_abv', 'e_venue', 'e_purchase', 'e_date', 'e_notes'];
 
 // Rendered cards, in DOM order, by beer name.
 const cards = html => [...html.matchAll(/<div class="entry-beer">([^<]*)<\/div>/g)].map(m => m[1]);
@@ -442,14 +442,14 @@ function openForm(a, id) {
   const e = a.ctx.entries.find(x => x.id === id);
   vm.runInContext(`editingId = ${JSON.stringify(id)}`, a.ctx);
   Object.assign(a.els, Object.fromEntries(EDIT_FIELDS.map(f => [f, { value: '' }])));
-  a.els.e_beerName.value = e.beer_name; a.els.e_breweryName.value = e.brewery_name;
+  a.els.e_beer.value = e.beer_name; a.els.e_brewery.value = e.brewery_name;
   a.els.e_date.value = e.created_at.slice(0, 16);
 }
 
 test('HL6: edit at loaded count 150 → 150 cards afterward, scroll restored, no fade', () => {
   const a = scrolledDeep();
   openForm(a, 'id-120');
-  a.els.e_beerName.value = 'Renamed';
+  a.els.e_beer.value = 'Renamed';
   a.ctx.saveEdit();
   const names = cards(a.els.historyList.innerHTML);
   assert.equal(names.length, 150);

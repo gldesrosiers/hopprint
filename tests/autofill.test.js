@@ -13,7 +13,7 @@ const vm = require('vm');
 
 const { script, extractFunction, extractConst } = require('./helpers');
 
-const FIELDS = ['beerName', 'breweryName', 'beerStyle', 'abv', 'breweryCity', 'breweryState'];
+const FIELDS = ['ci_beer', 'ci_brewery', 'beerStyle', 'abv', 'ci_brewedIn', 'ci_region'];
 
 // A fresh app open: seed lookups as baked into the build, the user's cached
 // check-ins (newest first), and an empty Check In form.
@@ -47,20 +47,20 @@ const entry = (over = {}) => ({
 
 test('a beer logged in an earlier session autofills brewery, style, ABV and location', () => {
   const app = reopen([entry()]);
-  app.form.beerName.value = 'Hazy Little Thing';
+  app.form.ci_beer.value = 'Hazy Little Thing';
   app.ctx.onBeerSelect('Hazy Little Thing');
   assert.deepEqual(app.values(), {
-    beerName: 'Hazy Little Thing', breweryName: 'Sierra Nevada Brewing Co.', beerStyle: 'IPA - New England / Hazy',
-    abv: '6.7', breweryCity: 'Chico', breweryState: 'CA',
+    ci_beer: 'Hazy Little Thing', ci_brewery: 'Sierra Nevada Brewing Co.', beerStyle: 'IPA - New England / Hazy',
+    abv: '6.7', ci_brewedIn: 'Chico', ci_region: 'CA',
   });
 });
 
 test('a brewery logged in an earlier session autofills its location', () => {
   const app = reopen([entry()]);
-  app.form.breweryName.value = 'Sierra Nevada Brewing Co.';
+  app.form.ci_brewery.value = 'Sierra Nevada Brewing Co.';
   app.ctx.onBrewerySelect('Sierra Nevada Brewing Co.');
-  assert.equal(app.form.breweryCity.value, 'Chico');
-  assert.equal(app.form.breweryState.value, 'CA');
+  assert.equal(app.form.ci_brewedIn.value, 'Chico');
+  assert.equal(app.form.ci_region.value, 'CA');
 });
 
 test('the name the dropdown shows is the key: messy spacing and case still autofill', () => {
@@ -69,10 +69,10 @@ test('the name the dropdown shows is the key: messy spacing and case still autof
   const shownBrewery = app.ctx.SEED.breweries[0];
   assert.equal(shownBeer, 'hazy little thing');
   app.ctx.onBeerSelect(shownBeer);
-  assert.equal(app.form.breweryName.value, 'Sierra Nevada Brewing Co.');
+  assert.equal(app.form.ci_brewery.value, 'Sierra Nevada Brewing Co.');
   app.clear();
   app.ctx.onBrewerySelect(shownBrewery);
-  assert.equal(app.form.breweryCity.value, 'Chico');
+  assert.equal(app.form.ci_brewedIn.value, 'Chico');
 });
 
 test('seed details win over the user\'s check-ins; only blanks are filled', () => {
@@ -101,12 +101,12 @@ test('the newest check-in wins among the user\'s own', () => {
 
 test('fields the user already typed are never overwritten', () => {
   const app = reopen([entry()]);
-  app.form.breweryName.value = 'My Own Brewery';
+  app.form.ci_brewery.value = 'My Own Brewery';
   app.form.abv.value = '5';
   app.ctx.onBeerSelect('Hazy Little Thing');
-  assert.equal(app.form.breweryName.value, 'My Own Brewery');
+  assert.equal(app.form.ci_brewery.value, 'My Own Brewery');
   assert.equal(app.form.abv.value, '5');
-  assert.equal(app.form.breweryCity.value, 'Chico');
+  assert.equal(app.form.ci_brewedIn.value, 'Chico');
 });
 
 test('check-ins without a brewery never create empty lookup records', () => {

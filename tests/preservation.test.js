@@ -128,9 +128,11 @@ test('original functions are byte-identical except the listed, justified ones', 
   assert.deepEqual(stale, [], `listed but unchanged: ${stale.join(', ')}`);
 });
 
-test('init() is untouched but for OC1, VR4 and VR18 — the gate calls it, it does not call the gate', { skip: !baselineScript }, () => {
+test('init() is untouched but for OC1, VR4, VR18 and the AutoFill-safe field ids — the gate calls it, it does not call the gate', { skip: !baselineScript }, () => {
   const vrInit = allFunctions(script).init
     .replace('  migrateHomeVenue();\n\n', '')
+    .replace("'ci_beer'", "'beerName'").replace("'ci_brewery'", "'breweryName'")
+    .replace("'wish_beer'", "'wishBeerName'").replace("'wish_brewery'", "'wishBreweryName'")
     .replace("setupAC('venueWhere', SEED.venues, null, placeRanker(() => venueScores));", "setupAC('venueWhere', SEED.venues);")
     .replace("setupAC('purchaseVenue', SEED.purchase, null, placeRanker(() => purchaseScores));\n  RECALL_FIELDS.forEach(setupRecallChips);", "setupAC('purchaseVenue', SEED.purchase);");
   assert.equal(vrInit, allFunctions(baselineScript).init.replace('  buildCtxPills();\n', ''));

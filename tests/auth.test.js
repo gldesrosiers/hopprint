@@ -172,6 +172,11 @@ test('AutoFill: every text field belongs to a form, and contact tokens stay in t
   for (const f of fields) {
     assert.ok(forms.has((f.match(/ form="(\w+)"/) || [])[1]), `no form: ${f}`);
     assert.doesNotMatch(f, /autocomplete="(?!off")/);
+    // Safari reads these words in either attribute as a contact form.
+    for (const attr of ['id', 'name', 'placeholder']) {
+      const value = (f.match(new RegExp(` ${attr}="([^"]*)"`)) || [])[1] || '';
+      assert.doesNotMatch(value, /name|city|state|country|address|street|zip|postal|phone|e-?mail/i, f);
+    }
   }
   for (const b of gate.match(/<button\b[^>]*>/g)) assert.match(b, /type="button"/);
 });
