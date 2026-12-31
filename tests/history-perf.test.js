@@ -96,7 +96,7 @@ function app(entries, { query = '', observer = true } = {}) {
     },
   });
   vm.runInContext([
-    ...['currentTab', 'tabScroll', 'editingId', 'ratingEntryId', 'editServe'].map(n => script.match(new RegExp(`^let ${n} = [^\\n]*;`, 'm'))[0]),
+    ...['currentTab', 'tabScroll', 'editingId', 'ratingEntryId', 'editServe', 'editOccasion', 'editOrig'].map(n => script.match(new RegExp(`^let ${n} = [^\\n]*;`, 'm'))[0]),
     constFrom(script, 'ICON_PATHS'),
     constFrom(script, 'OCCASIONS'),
     constFrom(script, 'RATING_BANDS'),

@@ -20,14 +20,14 @@ const ALLOWED_CHANGES = {
   saveRating: 'SY6 queue; HL6 refreshHistory()',
   submitRating: 'rating modal closes through closeRatingModal() (deferred "Checked in!" toast)',
   skipRating: 'rating modal closes through closeRatingModal() (deferred "Checked in!" toast)',
-  saveEdit: 'SY6 queue; HL6 refreshHistory(); VR9a normalizeVenue, VR12 buildLiveLists()',
+  saveEdit: 'SY6 queue; HL6 refreshHistory(); VR9a normalizeVenue, VR12 buildLiveLists(); EP6 saves the occasion, EP8 empty serve is a real value',
   deleteEntry: 'SY6 queue delete; HL6 refreshHistory(); VR12 buildLiveLists()',
   handleImport: 'SY4 uuids, SY7(d) undated skip + report, SY6 queue; HL7 reset My Beers position; PT6 refresh Print; VR3 normalizeVenue; Discover redesign: diagnostic comment no longer names retired modes',
   addWishlistItem: 'SY11 uuid id + SY6 queue',
   removeWish: 'SY11 remove by id + SY6 queue delete',
   // Phase 2 — quoted ids in inline handlers (SY4 build-time catch)
   renderHistory: 'SY4 idArg at two sites; HL11 esc(); HL9/HL2 sort + batch, markup moved to historyCard; HL3 watch sentinel; HL4 clears dirty, animate flag',
-  openEdit: 'SY4 idArg at one site',
+  openEdit: 'SY4 idArg at one site; EP1/EP9 check-in markup + autocomplete, EP6 occasion grid, EP7 Clear links',
   renderWishlist: 'SY11 remove by id',
   // Phase 4 — OS1
   maybeShowWelcome: 'OS1 wait for the first pull',
@@ -71,7 +71,14 @@ const ALLOWED_CHANGES = {
   init: 'OC1 drops the buildCtxPills() call; VR4 calls migrateHomeVenue(); VR18 venue/purchase rankers (see the init() test below)',
   setupAC: 'VR18 optional rank argument, passed through to showDrop',
   showDrop: 'VR18 optional rank sorts matches before the cap of 8',
-  resetForm: 'OC1 drops the two context-tag reset lines; VR16 re-shows the recall chips',
+  resetForm: 'OC1 drops the two context-tag reset lines; VR16 re-shows the recall chips; EP7 re-hides the Clear links',
+  // Edit parity — the edit modal shares the check-in form's pieces (EP comments in index.html)
+  selectOccasion: 'EP7 updates the Clear link',
+  buildServePills: 'EP-T2 delegates to setupServePills()',
+  selectServe: 'EP-T2 per-container getter/setter; EP7 updates the Clear link',
+  onBeerSelect: 'EP-T4 delegates to fillBeerDetails(), fill-blank-only (EP4)',
+  onBrewerySelect: 'EP-T4 delegates to fillBreweryDetails(), fill-blank-only (EP4)',
+  closeModal: 'EP2/EP6 resets editOccasion and editOrig',
   // Discover redesign (DISCOVER_REDESIGN_HANDOFF.md) — per-mode suppression keys (§8), gating (DS4)
   recordShown: '§8 rows are { mode, key, timestamp }; 31-day prune',
   notInterestedRec: '§8 param renamed style → key (body unchanged in behavior)',
@@ -90,6 +97,7 @@ const ALLOWED_REMOVALS = {
   rationaleFor: 'DS1 retired with the old modes',
   buildCtxPills: 'OC1 context tags removed from the check-in form',
   toggleCtx: 'OC1 context tags removed from the check-in form',
+  editServeSelect: 'EP-T2 replaced by the shared selectServe()',
 };
 
 let baselineScript;
