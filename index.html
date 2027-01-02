@@ -1010,6 +1010,11 @@ body.auth-locked .auth-gate { display: flex; }
 .auth-check { display: flex; gap: 10px; align-items: flex-start; margin-top: 16px; font-size: 14px; line-height: 1.4; cursor: pointer; }
 .auth-check input { width: 20px; height: 20px; margin: 0; flex-shrink: 0; accent-color: var(--orange); }
 .auth-check a { color: var(--orange); }
+.wl-center { justify-content: center; }
+.wl-note { text-align: center; margin-top: 12px; }
+.wl-note a, .auth-sub a { color: var(--orange); }
+/* Spam trap: off-screen, so people never see it but simple bots fill it in. */
+.wl-trap { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 .account-email { font-size: 14px; color: var(--text-muted); margin-bottom: 10px; word-break: break-all; }
 
 /* ── FIRST SYNC ON A DEVICE (OS2 / OS3) ─────────────────────── */
@@ -1057,12 +1062,32 @@ body.first-sync .first-sync-hint { display: block; }
     <button type="button" class="btn-checkin" onclick="authBoot()">Try Again</button>
   </div>
 
+  <!-- WL1: signed-out visitors land here. Testers use the sign-in link below. -->
+  <div class="auth-view" id="authView-waitlist">
+    <div class="auth-title">A beer log you actually own</div>
+    <div class="auth-sub">Hopprint tracks what you drink and shows you what you really like. No ads, no social feed, and you can export everything anytime. It's in private testing now. Leave your email and I'll let you know when it opens up.</div>
+    <div class="field"><input id="wlEmail" type="email" inputmode="email" autocomplete="email" maxlength="254" aria-label="Email" placeholder="you@example.com" onkeydown="if(event.key==='Enter')joinWaitlist()"></div>
+    <div class="wl-trap" aria-hidden="true"><input id="wlTrap" name="hp_check" type="text" tabindex="-1" autocomplete="off"></div>
+    <label class="auth-check" style="margin-top:12px"><input type="checkbox" id="wlAge"><span>I'm 21 or older.</span></label>
+    <div class="auth-error" id="wlError" role="alert"></div>
+    <button type="button" class="btn-checkin" id="wlJoinBtn" style="margin-top:16px" onclick="joinWaitlist()">Keep Me Posted</button>
+    <div class="auth-hint wl-note">I'll only email you about Hopprint testing and launch. Ask me to remove you anytime at <a href="mailto:hello@hopprint.app">hello@hopprint.app</a>. <a href="terms.html" target="_blank" rel="noopener">Terms</a></div>
+    <div class="auth-links wl-center"><button type="button" class="auth-link" onclick="showAuthView('email')">Already testing? Sign in</button></div>
+  </div>
+
+  <div class="auth-view" id="authView-waitlistDone">
+    <div class="auth-title">You're on the list</div>
+    <div class="auth-sub">I'll email <strong id="wlDoneEmail"></strong> when there's news about testing or launch.</div>
+    <div class="auth-sub">Until then, follow along at <a href="https://www.instagram.com/hopprintapp/" target="_blank" rel="noopener">@hopprintapp</a>.</div>
+  </div>
+
   <div class="auth-view" id="authView-email">
     <div class="auth-title">Welcome to Hopprint</div>
     <div class="auth-sub">Enter your email and we'll send you a 6-digit code.</div>
     <div class="field"><input id="authEmail" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" onkeydown="if(event.key==='Enter')sendAuthCode()"></div>
     <div class="auth-error" id="authEmailError"></div>
     <button type="button" class="btn-checkin" id="authSendBtn" onclick="sendAuthCode()">Send Code</button>
+    <div class="auth-links wl-center"><button type="button" class="auth-link" onclick="showAuthView('waitlist')">New here? Join the waitlist</button></div>
   </div>
 
   <div class="auth-view" id="authView-code">
@@ -6756,9 +6781,11 @@ document.addEventListener('focusout', () => {
 // ═══════════════════════════════════════════════════════════════
 // AUTH GATE (SY8 / SY12 / PC1–PC9)
 // Boot order: authBoot() → session? → profiles row? → enterApp() → init().
-// No session → email screen → 6-digit code → profiles check → signup form.
+// No session → waitlist screen (WL1). Its "Sign in" link → email screen →
+// 6-digit code → profiles check → signup form. Signing in never creates an
+// account (WL4): testers are added in the Supabase dashboard first.
 // ═══════════════════════════════════════════════════════════════
-const TERMS_VERSION = '2026-09-23';      // O4 — matches "Last updated" on terms.html
+const TERMS_VERSION = '2027-01-01';      // O4 — matches "Last updated" on terms.html
 const OTP_LENGTH = 6;                    // SY8 — must match the dashboard's email OTP length
 const RESEND_COOLDOWN_S = 60;
 const PROFILE_OK_KEY = 'hopprint_profile_ok';   // user id whose profiles row is confirmed
@@ -6814,6 +6841,25 @@ function authErrorMessage(err) {
   if (code === 'otp_expired' || /expired|invalid/i.test(err.message || '')) {
     return 'That code is wrong or has expired. Check it, or send a new one.';
   }
+  if (code === 'otp_disabled' || code === 'signup_disabled' || /signups not allowed/i.test(err.message || '')) {
+    return "That email isn't set up for testing yet. Check the spelling, or join the waitlist.";
+  }
+  return 'Something went wrong. Please try again.';
+}
+
+// Waitlist form check. Returns the message to show, or '' when it's good to send.
+function waitlistProblem(email, ageOk) {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254) return 'Enter a valid email address.';
+  if (!ageOk) return 'Hopprint is for people 21 and older. Check the box to join.';
+  return '';
+}
+
+// Maps a failed waitlist insert to a message. '' means the email is already on
+// the list, which the visitor sees as success (WL3).
+function waitlistInsertError(err) {
+  if (err.code === '23505') return '';
+  if (err.code === '23514') return 'Enter a valid email address.';
+  if (isNetworkError(err)) return "Can't reach Hopprint — check your connection and try again.";
   return 'Something went wrong. Please try again.';
 }
 
@@ -6903,7 +6949,7 @@ async function authBoot() {
   // supabase-js keeps the stored session. Let a known user in so the app works
   // offline; autoRefreshToken restores the session once the network is back.
   if (isNetworkError(error)) { knownUser ? enterApp() : showAuthView('offline'); return; }
-  showAuthView('email');
+  showAuthView(knownUser ? 'email' : 'waitlist');   // an expired session goes straight to sign-in
 }
 
 async function routeAfterAuth(user) {
@@ -6936,6 +6982,27 @@ function enterApp() {
   syncNow();                                    // Part 2 "App open": flush, then pull
 }
 
+// ── Waitlist (WL1–WL5) ────────────────────────────────────────
+async function joinWaitlist() {
+  if (authBusy) return;
+  const email = document.getElementById('wlEmail').value.trim().toLowerCase();
+  const errEl = document.getElementById('wlError');
+  const problem = waitlistProblem(email, document.getElementById('wlAge').checked);
+  errEl.textContent = problem;
+  if (problem) return;
+
+  // A filled trap is a bot: show the normal success screen and save nothing.
+  if (!document.getElementById('wlTrap').value) {
+    setAuthBusy('wlJoinBtn', true, 'Adding you…');
+    const { error } = await sb.from('waitlist').insert({ email, age_confirmed: true });
+    setAuthBusy('wlJoinBtn', false);
+    const message = error ? waitlistInsertError(error) : '';
+    if (message) { errEl.textContent = message; return; }
+  }
+  document.getElementById('wlDoneEmail').textContent = email;
+  showAuthView('waitlistDone');
+}
+
 // ── Email + code ──────────────────────────────────────────────
 async function sendAuthCode() {
   if (authBusy) return;
@@ -6944,7 +7011,7 @@ async function sendAuthCode() {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { errEl.textContent = 'Enter a valid email address.'; return; }
 
   setAuthBusy('authSendBtn', true, 'Sending…');
-  const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+  const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: false } });
   setAuthBusy('authSendBtn', false);
   if (error) { errEl.textContent = authErrorMessage(error); return; }
 
@@ -6975,7 +7042,7 @@ async function resendAuthCode() {
   const errEl = document.getElementById('authCodeError');
   errEl.textContent = '';
   startResendCooldown();
-  const { error } = await sb.auth.signInWithOtp({ email: authEmail, options: { shouldCreateUser: true } });
+  const { error } = await sb.auth.signInWithOtp({ email: authEmail, options: { shouldCreateUser: false } });
   if (error) { errEl.textContent = authErrorMessage(error); return; }
   showToast('New code sent', 'mail');
 }

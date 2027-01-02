@@ -19,9 +19,9 @@ vm.createContext(sandbox);
 vm.runInContext([
   extractConst('TERMS_VERSION'),
   extractConst('AGE_GATE_MSG'),
-  ...['isNetworkError', 'authErrorMessage', 'normalizeUsername', 'usernameProblem',
+  ...['isNetworkError', 'authErrorMessage', 'waitlistProblem', 'waitlistInsertError', 'normalizeUsername', 'usernameProblem',
       'ageCutoffISO', 'isOldEnough', 'buildProfileRow', 'profileInsertError'].map(extractFunction),
-  'this.api = { TERMS_VERSION, AGE_GATE_MSG, isNetworkError, authErrorMessage, normalizeUsername,',
+  'this.api = { TERMS_VERSION, AGE_GATE_MSG, isNetworkError, authErrorMessage, waitlistProblem, waitlistInsertError, normalizeUsername,',
   '  usernameProblem, ageCutoffISO, isOldEnough, buildProfileRow, profileInsertError };',
 ].join('\n'), sandbox);
 const api = sandbox.api;
@@ -75,7 +75,7 @@ test('profile row: email from session, state only for US, blanks → null, conse
   assert.equal(row.data_sharing_consent, false);
   assert.equal(row.consent_timestamp, '2026-09-23T21:00:00.000Z');
   assert.equal(row.terms_version, api.TERMS_VERSION);
-  assert.equal(api.TERMS_VERSION, '2026-09-23');
+  assert.equal(api.TERMS_VERSION, '2027-01-01');
 
   const ca = api.buildProfileRow(user, { ...base, country: 'CA', state: 'CO', shareData: true }, now);
   assert.equal(ca.location_state, null);           // stale US state dropped
@@ -123,6 +123,25 @@ test('auth errors: network, rate limit, bad/expired code, fallback', () => {
   assert.match(api.authErrorMessage({ code: 'over_email_send_rate_limit', message: '' }), /Too many attempts/);
   assert.match(api.authErrorMessage({ code: 'otp_expired', status: 403, message: 'Token has expired or is invalid' }), /wrong or has expired/);
   assert.match(api.authErrorMessage({ status: 500, message: 'boom' }), /Something went wrong/);
+});
+
+test('waitlist: email and 21+ checks, and repeat signups read as success (WL2, WL3)', () => {
+  assert.equal(api.waitlistProblem('greg@example.com', true), '');
+  for (const bad of ['', 'greg', 'greg@example', 'a b@example.com', `${'a'.repeat(250)}@example.com`]) {
+    assert.match(api.waitlistProblem(bad, true), /valid email/, bad);
+  }
+  assert.match(api.waitlistProblem('greg@example.com', false), /21 and older/);
+
+  assert.equal(api.waitlistInsertError({ code: '23505', message: 'duplicate key' }), '');
+  assert.match(api.waitlistInsertError({ code: '23514', message: 'check' }), /valid email/);
+  assert.match(api.waitlistInsertError({ code: '', message: 'TypeError: Failed to fetch' }), /connection/);
+  assert.match(api.waitlistInsertError({ code: '42501', message: 'denied' }), /Something went wrong/);
+});
+
+test('sign-in never creates an account, and says so for unknown emails (WL4)', () => {
+  assert.doesNotMatch(script, /shouldCreateUser: true/);
+  assert.equal(script.match(/shouldCreateUser: false/g).length, 2);
+  assert.match(api.authErrorMessage({ code: 'otp_disabled', status: 422, message: 'Signups not allowed for otp' }), /waitlist/);
 });
 
 test('signup gender options match the profiles_gender_check constraint', () => {
